@@ -16,6 +16,18 @@ keyword-style queries retrieve the wrong chunks with this embedding model).
 Uses ChatGoogleGenerativeAI, which reads GOOGLE_API_KEY from .env by
 default (confirmed directly from the installed library's source during
 Phase 4 planning) -- no key renaming or explicit passing needed.
+
+Rate limiting: this chain's own Gemini call consults the shared
+agents/rate_limiter.py before firing, the same choke point CrewAI's
+RateLimitedLLM (agents/crew.py) uses. This is a Phase 5 addition -- Phase
+4's standalone chain never needed it on its own quota budget, but once
+CrewAI orchestration calls this chain from inside a tool
+(agents/compliance_agent.py), its call has to be visible to the same
+process-wide limiter as every other Gemini call, since both draw against
+the identical free-tier quota. A minor layering inversion (Phase 4 code
+importing from agents/, a Phase 5 directory) accepted deliberately rather
+than introducing a new top-level shared-utils folder the brief didn't ask
+for.
 """
 
 import re
@@ -28,11 +40,22 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "rag"))
+sys.path.insert(0, str(PROJECT_ROOT / "agents"))
 from retriever import DEFAULT_TOP_K, retrieve  # noqa: E402
+from rate_limiter import wait_for_rate_limit  # noqa: E402
 
 load_dotenv(PROJECT_ROOT / ".env")
 
-MODEL_NAME = "gemini-flash-latest"
+# Pinned to gemini-2.5-flash specifically (not the "gemini-flash-latest"
+# alias, which server-resolves to gemini-3.5-flash) -- chosen for quota
+# stability (separate 20 req/day free-tier quota per model; 3.5 Flash's
+# quota was exhausted during Phase 5 testing) and because it's the exact
+# model already verified working end-to-end in Phase 4, not a capability
+# downgrade. This is the project default going forward; do not switch back
+# to gemini-flash-latest just because a different model's quota resets
+# sooner -- see agents/crew.py for the documented fallback order if this
+# model's own quota is ever exhausted.
+MODEL_NAME = "gemini-2.5-flash"
 
 DECLINE_PHRASE = "I don't have sufficient grounding in the retrieved SEBI circulars to answer this question."
 
@@ -75,6 +98,7 @@ def answer_question(query: str, top_k: int = DEFAULT_TOP_K) -> dict:
     chunks = retrieve(query, top_k=top_k)
     context = format_context(chunks)
 
+    wait_for_rate_limit()
     response = _chain.invoke({"context": context, "question": query})
     answer = extract_text(response)
 
