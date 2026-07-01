@@ -10,6 +10,8 @@ ipykernel==7.3.0
 requests==2.34.2
 spacy==3.8.14
 pypdf==6.14.2
+transformers==5.12.1
+accelerate==1.14.0
 
 # NOTE: spaCy's trained pipeline is not installed via this file -- after
 # `pip install -r requirements.txt`, run this once:
