@@ -1,5 +1,10 @@
 .env
 
+# Phase 1 generated artifacts (regenerable via scripts — not source)
+data/raw/
+data/processed/
+models/checkpoints/
+
 # Python
 __pycache__/
 *.pyc
