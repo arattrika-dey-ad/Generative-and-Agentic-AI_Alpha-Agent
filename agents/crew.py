@@ -41,6 +41,8 @@ the earlier task_callback-based inter-task delay, which is redundant once
 every individual call is already spaced correctly.
 """
 
+import sys
+
 from crewai import LLM, Crew, Process, Task
 
 from compliance_agent import create_compliance_agent
@@ -110,6 +112,11 @@ def build_crew(llm: LLM) -> tuple[Crew, list[Task]]:
 
 
 if __name__ == "__main__":
+    # Real GDELT headline text (surfaced verbatim by the Sentiment Agent) can
+    # contain non-cp1252 characters (e.g. the Rupee sign) -- Windows' default
+    # console codepage can't encode these and crashes print(). Force UTF-8.
+    sys.stdout.reconfigure(encoding="utf-8")
+
     llm = RateLimitedLLM(model=MODEL_NAME, temperature=0)
     crew, tasks = build_crew(llm)
 
