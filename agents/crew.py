@@ -63,7 +63,14 @@ class RateLimitedLLM(LLM):
         return super().call(*args, **kwargs)
 
 
-def build_crew(llm: LLM) -> tuple[Crew, list[Task]]:
+def build_crew(llm: LLM, task_callback=None) -> tuple[Crew, list[Task]]:
+    """task_callback (optional): passed straight through to Crew() for UI
+    progress reporting (e.g. app/dashboard.py updates a live status line
+    per completed task) -- unrelated to the rate-limiting fix described
+    above. The task_callback-based *rate limiting* delay was removed as
+    redundant; this is a distinct, optional use of the same CrewAI hook
+    for a different purpose, and defaults to None so crew.py's own
+    __main__ run below is unaffected."""
     quant_agent = create_quant_agent(llm)
     sentiment_agent = create_sentiment_agent(llm)
     compliance_agent = create_compliance_agent(llm)
@@ -107,6 +114,7 @@ def build_crew(llm: LLM) -> tuple[Crew, list[Task]]:
         tasks=tasks,
         process=Process.sequential,
         verbose=True,
+        task_callback=task_callback,
     )
     return crew, tasks
 
