@@ -105,7 +105,7 @@ This is the actual Strategist output from a real, verified end-to-end run (all f
 > ```
 > then open `http://localhost:8501` in a browser. This only works if `data/raw/`, `data/processed/`, and `models/checkpoints/` haven't been deleted — otherwise re-run the full pipeline first, per the steps below.
 
-> **Read this before running anything, first time.** `data/raw/`, `data/processed/`, and `models/checkpoints/` are all gitignored — regenerable artifacts, not committed source. A fresh clone of this repo **cannot** run the dashboard or the crew with just `pip install -r requirements.txt && streamlit run app/dashboard.py` — every pipeline script below has to be re-run first, in order, with real API keys. Fine-tuning alone (`models/sentiment_finetune.py`) took roughly 40 minutes on the original run. If you're evaluating this project and can't spare that time, the [example output above](#example-query--real-output) and the (forthcoming) demo GIF are the fastest way to see it working.
+> **Read this before running anything, first time.** `data/raw/`, `data/processed/`, and `models/checkpoints/` are all gitignored — regenerable artifacts, not committed source. A fresh clone of this repo **cannot** run the dashboard or the crew with just `pip install -r requirements.txt && streamlit run app/dashboard.py` — every pipeline script below has to be re-run first, in order, with real API keys. Fine-tuning alone (`models/sentiment_finetune.py`) took roughly 40 minutes on the original run. If you're evaluating this project and can't spare that time, the [example output above](#example-query--real-output) and the [demo video](#demo) are the fastest way to see it working.
 
 1. **Environment**
    ```bash
@@ -143,15 +143,15 @@ This is the actual Strategist output from a real, verified end-to-end run (all f
 
 ## Phase 6 status (honest, not rounded up)
 
-The dashboard is built and verified in a real browser for everything except one specific piece:
+The dashboard is fully built and verified end-to-end in a real browser:
 
 - ✅ Page renders cleanly, no errors.
 - ✅ Ticker dropdown lists all 8 tickers with correct company-name labels, sourced from `data/ingest_prices.py`'s `TICKERS` — no free text, so a zero-data ticker isn't reachable.
 - ✅ Portfolio chart + metrics render immediately on ticker selection (zero API calls), and the numbers match `agents/quant_agent.py`'s own computation exactly, since the dashboard reuses that same function.
-- ✅ Live per-agent progress panel — the loading state required by the brief — proven working through 3 of 4 agents in a real run (Quant → Sentiment → Compliance all completed with live status updates before the run stopped).
-- ⚠️ **Not yet verified**: the Strategist's final answer rendering live in the chat bubble *through the dashboard specifically*. Two live attempts were blocked by external Gemini issues unrelated to this code — a transient `503` (server overload), then a hard `429` (today's free-tier quota genuinely exhausted). The identical underlying code path (`build_crew().kickoff()`) **is** fully verified end-to-end via `agents/crew.py` run directly (see [`agents/sample_run_output.txt`](agents/sample_run_output.txt)) — this is a gap in one specific UI verification, not in the agent logic itself.
+- ✅ Live per-agent progress panel — the loading state required by the brief — proven working through all 4 agents in a real run (Quant → Sentiment → Compliance → Strategist, each completing with live status updates).
+- ✅ The Strategist's final answer renders live in the chat bubble *through the dashboard specifically*, with the full six-section structure and the Agent Reasoning Trace panel showing all three upstream agents' raw output. Confirmed on a fresh, clean run — see the [demo](#demo) below.
 
-The remaining click-through and the demo GIF recording are planned for the next Gemini quota reset.
+One real bug surfaced during this final round of testing, found and fixed before the confirming run: `agents/sentiment_agent.py`'s NER relevance filter crashed on tickers whose extracted entity data happened to contain the literal string `"NA"` (pandas' default null inference silently turned that valid string into a `float` `NaN`) — root cause and fix in commit `788d2f1`. All 8 tickers, including the two affected (`SUNPHARMA.NS`, `MARUTI.NS`), are confirmed working with zero regression on the rest.
 
 ---
 
@@ -209,4 +209,12 @@ alphaagent/
 
 ## Demo
 
-**TODO:** record a short demo GIF/video of a full live run (ticker selection → Run Analysis → live agent progress → chat answer → reasoning trace) once the next Gemini quota reset allows the one remaining dashboard click-through to be confirmed.
+A full live run: ticker selection → Run Analysis → live per-agent progress → the Strategist's answer rendering in the chat bubble → the Agent Reasoning Trace panel — including `SUNPHARMA.NS`'s sentiment analysis working correctly after the NER `keep_default_na` fix (commit `788d2f1`).
+
+<video src="assets/demo.mp4" controls width="720">
+  Your browser doesn't support inline video playback -- <a href="assets/demo.mp4">download the file directly</a> instead.
+</video>
+
+If the embedded player above doesn't render for you (some non-GitHub markdown viewers don't support inline `<video>`):
+- **Direct file:** [`assets/demo.mp4`](assets/demo.mp4)
+- **Backup / fallback (Google Drive):** https://drive.google.com/file/d/1XLrvuBaqnB37F_oOAn45nzeqDQtaDikj/view?usp=sharing
