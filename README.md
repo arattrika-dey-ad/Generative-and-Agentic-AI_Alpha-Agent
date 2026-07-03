@@ -99,7 +99,13 @@ This is the actual Strategist output from a real, verified end-to-end run (all f
 
 ## Setup
 
-> **Read this before running anything.** `data/raw/`, `data/processed/`, and `models/checkpoints/` are all gitignored — regenerable artifacts, not committed source. A fresh clone of this repo **cannot** run the dashboard or the crew with just `pip install -r requirements.txt && streamlit run app/dashboard.py` — every pipeline script below has to be re-run first, in order, with real API keys. Fine-tuning alone (`models/sentiment_finetune.py`) took roughly 40 minutes on the original run. If you're evaluating this project and can't spare that time, the [example output above](#example-query--real-output) and the (forthcoming) demo GIF are the fastest way to see it working.
+> **Already set up before?** Relaunch anytime with:
+> ```bash
+> ./.venv/Scripts/python.exe -m streamlit run app/dashboard.py
+> ```
+> then open `http://localhost:8501` in a browser. This only works if `data/raw/`, `data/processed/`, and `models/checkpoints/` haven't been deleted — otherwise re-run the full pipeline first, per the steps below.
+
+> **Read this before running anything, first time.** `data/raw/`, `data/processed/`, and `models/checkpoints/` are all gitignored — regenerable artifacts, not committed source. A fresh clone of this repo **cannot** run the dashboard or the crew with just `pip install -r requirements.txt && streamlit run app/dashboard.py` — every pipeline script below has to be re-run first, in order, with real API keys. Fine-tuning alone (`models/sentiment_finetune.py`) took roughly 40 minutes on the original run. If you're evaluating this project and can't spare that time, the [example output above](#example-query--real-output) and the (forthcoming) demo GIF are the fastest way to see it working.
 
 1. **Environment**
    ```bash
