@@ -83,7 +83,16 @@ def _relevance_confirmed_titles(ticker: str) -> set[str]:
     if not aliases:
         return set()
 
-    ner = pd.read_csv(NER_ENTITIES_PATH)
+    # keep_default_na=False: spaCy genuinely extracts the literal string
+    # "NA" as an ORG entity from some headlines (e.g. a truncated "NASDAQ"
+    # or a stray "1.2 NA" token) -- confirmed real rows in
+    # ner_entities.csv (SUNPHARMA.NS, MARUTI.NS). Pandas' default NA-value
+    # inference silently coerces that literal "NA" string into a float
+    # NaN on read, which then crashes the `alias in text` check below with
+    # "argument of type 'float' is not iterable". This column has no
+    # legitimate missing values -- every row is a real extracted entity --
+    # so disabling NA inference is correct, not a workaround.
+    ner = pd.read_csv(NER_ENTITIES_PATH, keep_default_na=False)
     ner = ner[ner["ticker"] == ticker]
     entity_lower = ner["entity_text"].str.lower()
     mask = entity_lower.apply(lambda text: any(alias in text for alias in aliases))
